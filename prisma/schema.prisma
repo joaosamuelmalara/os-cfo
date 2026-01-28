@@ -1,0 +1,126 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  email         String    @unique
+  password      String
+  name          String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  accounts      Account[]
+  transactions  Transaction[]
+  payables      Payable[]
+  receivables   Receivable[]
+  categories    Category[]
+}
+
+model Account {
+  id            String    @id @default(cuid())
+  name          String
+  bank          String?
+  accountNumber String?
+  initialBalance Float    @default(0)
+  balance       Float     @default(0)
+  type          String    @default("checking") // checking, savings, investment
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+  
+  @@index([userId])
+}
+
+model Category {
+  id            String    @id @default(cuid())
+  name          String
+  type          String    // income, expense, transfer
+  color         String?   @default("#6366f1")
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  transactions  Transaction[]
+  payables      Payable[]
+  receivables   Receivable[]
+  
+  @@index([userId])
+}
+
+model Transaction {
+  id            String    @id @default(cuid())
+  description   String
+  amount        Float
+  date          DateTime
+  type          String    // income, expense, transfer
+  categoryId    String?
+  accountId     String
+  reconciled    Boolean   @default(false)
+  reconciledAt  DateTime?
+  notes         String?
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  account       Account   @relation(fields: [accountId], references: [id], onDelete: Cascade)
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([accountId])
+  @@index([date])
+  @@index([reconciled])
+}
+
+model Payable {
+  id            String    @id @default(cuid())
+  description   String
+  amount        Float
+  dueDate       DateTime
+  paidDate      DateTime?
+  status        String    @default("pending") // pending, paid, overdue
+  categoryId    String?
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([dueDate])
+  @@index([status])
+}
+
+model Receivable {
+  id            String    @id @default(cuid())
+  description   String
+  amount        Float
+  dueDate       DateTime
+  receivedDate  DateTime?
+  status        String    @default("pending") // pending, received, overdue
+  categoryId    String?
+  userId        String
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  category      Category? @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  
+  @@index([userId])
+  @@index([dueDate])
+  @@index([status])
+}

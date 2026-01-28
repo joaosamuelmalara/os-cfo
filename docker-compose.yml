@@ -1,0 +1,16 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: os-cfo-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: os_cfo
+      POSTGRES_PASSWORD: os_cfo_dev
+      POSTGRES_DB: os_cfo
+    ports:
+      - "5433:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
